@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShulkClick - Minecraft Clicker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1E5631;
+            background-image: url('https://minecraft.wiki/images/Grass_Block_BE2.png');
+            background-size: 120px;
+            background-repeat: repeat;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background-color: rgba(30, 86, 49, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            border: 3px solid #3B8526;
+        }
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+        .auth-tab {
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: 2px solid #3B8526;
+            background: #143d22;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .auth-tab.active {
+            background: #3B8526;
+            border-color: #FFD700;
+            color: #FFD700;
+        }
+        #setup-screen input, .admin-input {
+            width: 85%;
+            padding: 10px;
+            margin: 6px 0 14px 0;
+            font-size: 15px;
+            border-radius: 6px;
+            border: none;
+        }
+        .btn {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            color: white;
+            transition: transform 0.1s, filter 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); }
+        .btn:active:not(:disabled) { transform: scale(0.97); }
+        .btn-green { background-color: #3B8526; padding: 12px 24px; font-size: 16px; }
+        .btn-gold { background-color: #8B6508; padding: 10px; font-size: 14px; }
+        .btn-purple { background-color: #4A148C; padding: 10px; font-size: 14px; }
+        .btn-nether { background-color: #31111d; border: 2px solid #5a189a; padding: 10px; font-size: 14px; }
+        .btn-blue { background-color: #1565C0; padding: 10px; font-size: 14px; }
+        .btn-red { background-color: #B71C1C; padding: 10px; font-size: 14px; }
+        .btn-shop { background-color: #2E7D32; width: 90%; padding: 12px; margin: 6px 0; font-size: 15px; }
+        .btn-mine { background-color: #8B4513; width: 90%; padding: 12px; margin: 6px 0; font-size: 15px; }
+        .btn:disabled { background-color: #555555; color: #cccccc; cursor: not-allowed; }
+        .btn-max:disabled { background-color: #222222; color: #888888; }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .top-bar button {
+            flex: 1 1 18%;
+            padding: 8px 4px;
+            font-size: 12px;
+        }
+
+        .diamonds { font-size: 26px; font-weight: bold; color: #55FFFF; margin: 10px 0; text-shadow: 2px 2px #000; }
+        .netherite-label { font-size: 14px; color: #b5179e; font-weight: bold; margin-bottom: 5px; text-shadow: 1px 1px #000; }
+        .mob-name { font-size: 22px; font-weight: bold; margin: 5px 0; text-shadow: 2px 2px #000; }
+        .mob-hp { font-size: 15px; font-weight: bold; color: #FF6B6B; margin-bottom: 10px; text-shadow: 1px 1px #000; }
+        
+        #mob-btn {
+            width: 140px;
+            height: 140px;
+            background-color: #2E7D32;
+            border: 4px solid #1b4d1e;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: transform 0.05s;
+        }
+        #mob-btn:active { transform: scale(0.93); }
+        #mob-img {
+            width: 96px;
+            height: 96px;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+
+        .crit-msg { height: 22px; color: #FFD700; font-weight: bold; font-size: 15px; margin-top: 8px; text-shadow: 1px 1px #000; }
+        .hint { font-style: italic; color: #E0E0E0; font-size: 14px; margin: 8px 0 15px 0; }
+        .shop-title { color: #FFD700; font-size: 18px; font-weight: bold; margin: 10px 0; }
+        .cur-tool { font-size: 15px; font-weight: bold; margin-bottom: 8px; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background: #1E5631;
+            border: 3px solid #FFD700;
+            border-radius: 10px;
+            padding: 20px;
+            width: 92%;
+            max-width: 480px;
+            max-height: 85vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .modal-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            background: #2E7D32;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+        }
+        .modal-item.active {
+            background: #3B8526;
+            color: #FFD700;
+            border: 1px solid #FFD700;
+        }
+        .modal-item img, .mine-icon {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+        .close-btn {
+            margin-top: 15px;
+            background: #a83232;
+            padding: 8px 20px;
+        }
+        .rank-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .rank-table th, .rank-table td {
+            border-bottom: 1px solid #3B8526;
+            padding: 6px;
+            text-align: left;
+        }
+        .rank-table th { color: #FFD700; }
+        .sub-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: center;
+            margin: 8px 0;
+        }
+        .sub-tab {
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: 1px solid #FFD700;
+            background: #143d22;
+            color: white;
+            cursor: pointer;
+        }
+        .sub-tab.active {
+            background: #FFD700;
+            color: #000;
+            font-weight: bold;
+        }
+        .admin-box {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #555;
+        }
+        .otp-banner {
+            background: #0d47a1;
+            border: 1px solid #64b5f6;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #e3f2fd;
+        }
+    </style>
+</head>
+<body>
+
+<!-- EKRAN BANA -->
+<div id="ban-screen" class="container" style="display: none; border-color: #ff1744;">
+    <h1 style="color: #ff5252;">🔨 ZOSTAŁEŚ ZBANOWANY!</h1>
+    <p style="font-size: 16px;">Twoje konto zostało permanentnie zablokowane przez Administratora.</p>
+    <p style="color: #ffcdd2;"><b>Powód:</b> Używanie niedozwolonych skryptów / auto-clickera.</p>
+    <p style="font-size: 12px; color: #aaa; margin-top: 20px;">Zostałeś usunięty ze wszystkich rankingów ShulkClick.</p>
+</div>
+
+<!-- EKRAN REJESTRACJI / LOGOWANIA -->
+<div id="setup-screen" class="container" style="display: none;">
+    <h2>Witaj w ShulkClick!</h2>
+    <div class="auth-tabs">
+        <button id="tab-player" class="auth-tab active" onclick="switchAuthTab('player')">🎮 Gracz</button>
+        <button id="tab-admin" class="auth-tab" onclick="switchAuthTab('admin')">🛡️ Administrator</button>
+    </div>
+
+    <!-- PANEL GRACZA -->
+    <div id="auth-player-box">
+        <p style="color: #A8E6CF; font-size: 14px;">Zarejestruj się (nick + e-mail) lub zaloguj samym nickiem.</p>
+        <label><b>Nick gracza (2-30 znaków):</b></label><br>
+        <input type="text" id="reg-username" maxlength="30" placeholder="Twój nick"><br>
+        <label><b>Adres e-mail (wymagany przy pierwszym utworzeniu konta):</b></label><br>
+        <input type="email" id="reg-email" placeholder="gracz@example.com"><br>
+        <button class="btn btn-green" onclick="registerOrLoginPlayer()">Graj!</button>
+    </div>
+
+    <!-- PANEL ADMINISTRATORA -->
+    <div id="auth-admin-box" style="display: none;">
+        <p style="color: #FFD700; font-size: 13px;">Dostęp administracyjny wymaga: Nicku, E-maila, Silnego Hasła (min. 8 znaków, duża/mała litera, cyfra, znak specjalny) oraz kodu weryfikacyjnego.</p>
+        <label><b>Nick Administratora:</b></label><br>
+        <input type="text" id="adm-username" maxlength="30" placeholder="Nick Admina"><br>
+        <label><b>E-mail Administratora:</b></label><br>
+        <input type="email" id="adm-email" placeholder="admin@serwer.pl"><br>
+        <label><b>Silne Hasło:</b></label><br>
+        <input type="password" id="adm-password" placeholder="Np. Admin123!"><br>
+        
+        <div id="adm-otp-section" style="display: none;">
+            <div id="adm-otp-info" class="otp-banner"></div>
+            <label><b>6-cyfrowy kod weryfikacyjny z e-maila:</b></label><br>
+            <input type="text" id="adm-otp-input" maxlength="6" placeholder="123456"><br>
+        </div>
+
+        <button id="adm-action-btn" class="btn btn-gold" onclick="handleAdminAuth()">Wyślij kod na e-mail</button>
+    </div>
+</div>
+
+<!-- GŁÓWNY EKRAN GRY -->
+<div id="game-screen" class="container" style="display: none;">
+    <div class="top-bar">
+        <button id="lang-btn" class="btn btn-green" onclick="openLangModal()">🌍 Język</button>
+        <button id="eq-btn" class="btn btn-gold" onclick="openEqModal()">🎒 EQ</button>
+        <button id="pets-btn" class="btn btn-purple" onclick="openPetsModal()">🐾 Pets</button>
+        <button id="nether-btn" class="btn btn-nether" onclick="openNetherModal()">🔥 Nether</button>
+        <button id="top-btn" class="btn btn-blue" onclick="openTopModal()">🏆 Topki</button>
+        <button id="admin-panel-btn" class="btn btn-red" style="display: none;" onclick="openAdminModal()">🛡️ Admin</button>
+        <button class="btn" style="background:#444; font-size:11px;" onclick="logoutUser()">🚪 Wyloguj</button>
+    </div>
+
+    <div id="diamonds-label" class="diamonds"></div>
+    <div id="netherite-stats-label" class="netherite-label"></div>
+    <div id="mob-name-label" class="mob-name"></div>
+    <div id="mob-hp-label" class="mob-hp"></div>
+
+    <button id="mob-btn" onclick="clickMob()">
+        <img id="mob-img" src="" alt="" onerror="this.src='https://minecraft.wiki/images/Grass_Block.png'">
+    </button>
+
+    <div id="crit-label" class="crit-msg"></div>
+    <div id="hint-label" class="hint"></div>
+
+    <div id="shop-title" class="shop-title"></div>
+    <div id="cur-tool-label" class="cur-tool"></div>
+
+    <button id="buy-tool-btn" class="btn btn-shop" onclick="buyTool()"></button>
+    <button id="buy-mine-btn" class="btn btn-mine" onclick="buyOrUpgradeMine()"></button>
+</div>
+
+<!-- MODAL JĘZYKA -->
+<div id="lang-modal" class="modal">
+    <div class="modal-content">
+        <h3 id="choose-lang-title" style="color: #FFD700;"></h3>
+        <div id="lang-list"></div>
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<!-- MODAL EKWIPUNKU -->
+<div id="eq-modal" class="modal">
+    <div class="modal-content">
+        <h3 id="eq-title" style="color: #FFD700;"></h3>
+        <button id="equip-best-btn" class="btn" style="background:#FFD700; color:#000; width:100%; padding:10px; margin-bottom:10px;" onclick="equipBestTool()"></button>
+        <div id="eq-list"></div>
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<!-- MODAL ZWIERZAKÓW (PETS) -->
+<div id="pets-modal" class="modal">
+    <div class="modal-content">
+        <h3 style="color: #FFD700;">🐾 Sklep ze Zwierzakami</h3>
+        <div id="pets-list"></div>
+        <div id="reset-container" style="margin-top: 20px; border-top: 1px dashed #555; padding-top: 15px;"></div>
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<!-- MODAL SKLEPU NETHERU -->
+<div id="nether-modal" class="modal">
+    <div class="modal-content">
+        <h3 style="color: #FFD700;">🔥 Sklep Netheru</h3>
+        <div id="nether-list"></div>
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<!-- MODAL TOPEK -->
+<div id="top-modal" class="modal">
+    <div class="modal-content">
+        <h3 style="color: #FFD700;">🏆 Rankingi Graczy ShulkClick</h3>
+        <div class="sub-tabs">
+            <button id="top-mode-global" class="sub-tab active" onclick="setTopMode('global')">🌍 Ogólne</button>
+            <button id="top-mode-event" class="sub-tab" onclick="setTopMode('event')">🎉 Eventowe (Sezon)</button>
+        </div>
+        <div class="sub-tabs">
+            <button id="top-cat-clicks" class="sub-tab active" onclick="setTopCat('clicks')">🖱️ Kliknięcia</button>
+            <button id="top-cat-time" class="sub-tab" onclick="setTopCat('time')">⏱️ Czas</button>
+            <button id="top-cat-diamonds" class="sub-tab" onclick="setTopCat('diamonds')">💎 Diamenty</button>
+            <button id="top-cat-tool" class="sub-tab" onclick="setTopCat('tool')">🛠️ Narzędzie</button>
+            <button id="top-cat-mine" class="sub-tab" onclick="setTopCat('mine')">⛏️ Kopalnia</button>
+        </div>
+        <div id="top-table-container"></div>
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<!-- MODAL ADMINISTRATORA -->
+<div id="admin-modal" class="modal">
+    <div class="modal-content">
+        <h3 style="color: #ff5252;">🛡️ Panel Administratora</h3>
+        
+        <div class="admin-box">
+            <h4 style="margin: 0 0 8px 0; color: #FFD700;">🎉 Zarządzanie Eventem</h4>
+            <p style="font-size: 12px; color: #ddd;">Zeruje wszystkie statystyki w topkach eventowych dla każdego gracza.</p>
+            <button class="btn btn-gold" style="width: 100%;" onclick="adminResetEventTop()">🔄 Resetuj Topki Eventowe</button>
+        </div>
+
+        <div class="admin-box">
+            <h4 style="margin: 0 0 8px 0; color: #69f0ae;">🎁 Dodaj Zasoby Graczowi</h4>
+            <input type="text" id="adm-gift-user" class="admin-input" placeholder="Nick gracza">
+            <select id="adm-gift-type" class="admin-input">
+                <option value="diamonds">Diamenty (💎)</option>
+                <option value="netherite">Sztabki Netherytu (🔥)</option>
+                <option value="stars">Nether Stars (🌟)</option>
+                <option value="mine">Poziom Kopalni (⛏️)</option>
+            </select>
+            <input type="number" id="adm-gift-amount" class="admin-input" placeholder="Ilość (np. 100000)">
+            <button class="btn btn-green" style="width: 100%;" onclick="adminGiveResource()">Dodaj dla gracza</button>
+        </div>
+
+        <div class="admin-box">
+            <h4 style="margin: 0 0 8px 0; color: #ff5252;">🔨 Zbanuj Gracza (Permban)</h4>
+            <p style="font-size: 12px; color: #ddd;">Banuje gracza na zawsze za skrypty i usuwa go z rankingów.</p>
+            <input type="text" id="adm-ban-user" class="admin-input" placeholder="Nick gracza do zbanowania">
+            <button class="btn btn-red" style="width: 100%;" onclick="adminBanPlayer()">Zbanuj na zawsze</button>
+        </div>
+
+        <button class="btn close-btn" onclick="closeModals()">X</button>
+    </div>
+</div>
+
+<script>
+const TRANSLATIONS = {
+    "pl": {
+        "name": "🇵🇱 Polski", "lang_btn": "🌍 Język", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Topki",
+        "diamonds": "💎 Diamenty gracza {user}: {val}",
+        "netherite_stats": "🔥 Sztabki: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Kliknięcia: {clicks})",
+        "crit": "✨ TRAFIENIE KRYTYCZNE! (x2) ✨",
+        "hint": "Klikaj w moba, aby zdobywać diamenty!",
+        "shop": "--- SKLEP / NARZĘDZIA I KOPALNIE ---",
+        "cur_tool": "🛠️ {tool} (Siła: {power} | Kryt: {crit}%)",
+        "buy_tool": "Kup: {tool} (Siła: {power} | Kryt: {crit}%) | Koszt: {cost} 💎",
+        "max_tool": "Masz maksymalne narzędzie! ({tool})",
+        "buy_mine": "  Kup Kopalnię (+100 💎/s) | Koszt: {cost} 💎",
+        "upg_mine": "  Ulepsz Kopalnię (Poz. {lvl} | {prod} 💎/s) | Koszt: {cost} 💎",
+        "eq_title": "🎒 Twój Ekwipunek Narzędzi",
+        "best_btn": "⭐ Użyj najlepszego narzędzia",
+        "in_use": " (Aktualnie używane)",
+        "eq_msg": "Założono najlepsze narzędzie: {tool}!",
+        "offline_title": "Zarobek Offline",
+        "offline_msg": "Twoja kopalnia pracowała pod Twoją nieobecność!\n\nCzas nieobecności: {sec} sekund\nZarobek: +{earn} 💎",
+        "choose_lang": "Wybierz język gry:"
+    },
+    "en-GB": {
+        "name": "🇬🇧 English (UK)", "lang_btn": "🌍 Language", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Ranks",
+        "diamonds": "💎 {user}'s Diamonds: {val}",
+        "netherite_stats": "🔥 Ingots: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clicks: {clicks})",
+        "crit": "✨ CRITICAL HIT! (x2) ✨",
+        "hint": "Click the mob to earn diamonds, mate!",
+        "shop": "--- SHOP / TOOLS & MINES ---",
+        "cur_tool": "🛠️ {tool} (Power: {power} | Crit: {crit}%)",
+        "buy_tool": "Buy: {tool} (Power: {power} | Crit: {crit}%) | Cost: {cost} 💎",
+        "max_tool": "Brilliant! Max tool reached! ({tool})",
+        "buy_mine": "  Buy Mine (+100 💎/s) | Cost: {cost} 💎",
+        "upg_mine": "  Upgrade Mine (Lvl {lvl} | {prod} 💎/s) | Cost: {cost} 💎",
+        "eq_title": "🎒 Your Tool Inventory",
+        "best_btn": "⭐ Equip Best Tool",
+        "in_use": " (Equipped)",
+        "eq_msg": "Equipped best tool: {tool}!",
+        "offline_title": "Offline Earnings",
+        "offline_msg": "Your mine worked while you were away!\n\nTime away: {sec} seconds\nEarned: +{earn} 💎",
+        "choose_lang": "Choose game language:"
+    },
+    "en-US": {
+        "name": "🇺🇸 English (US)", "lang_btn": "🌍 Language", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Ranks",
+        "diamonds": "💎 {user}'s Diamonds: {val}",
+        "netherite_stats": "🔥 Ingots: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clicks: {clicks})",
+        "crit": "✨ CRITICAL HIT! (x2) ✨",
+        "hint": "Click the mob to earn diamonds!",
+        "shop": "--- SHOP / TOOLS & MINES ---",
+        "cur_tool": "🛠️ {tool} (Power: {power} | Crit: {crit}%)",
+        "buy_tool": "Buy: {tool} (Power: {power} | Crit: {crit}%) | Cost: {cost} 💎",
+        "max_tool": "Awesome! Max tool unlocked! ({tool})",
+        "buy_mine": "  Buy Mine (+100 💎/s) | Cost: {cost} 💎",
+        "upg_mine": "  Upgrade Mine (Lvl {lvl} | {prod} 💎/s) | Cost: {cost} 💎",
+        "eq_title": "🎒 Your Tool Inventory",
+        "best_btn": "⭐ Equip Best Tool",
+        "in_use": " (Equipped)",
+        "eq_msg": "Equipped best tool: {tool}!",
+        "offline_title": "Offline Earnings",
+        "offline_msg": "Your mine kept working while you were offline!\n\nTime away: {sec} seconds\nEarned: +{earn} 💎",
+        "choose_lang": "Select game language:"
+    },
+    "en-AU": {
+        "name": "🇦🇺 English (Australia)", "lang_btn": "🌍 Language", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Ranks",
+        "diamonds": "💎 {user}'s Diamonds: {val}",
+        "netherite_stats": "🔥 Ingots: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clicks: {clicks})",
+        "crit": "✨ CRACKER CRIT HIT! (x2) ✨",
+        "hint": "Give the mob a click to score diamonds, mate!",
+        "shop": "--- SHOP / GEAR & MINES ---",
+        "cur_tool": "🛠️ {tool} (Power: {power} | Crit: {crit}%)",
+        "buy_tool": "Grab: {tool} (Power: {power} | Crit: {crit}%) | Cost: {cost} 💎",
+        "max_tool": "Ripper! Top gear unlocked! ({tool})",
+        "buy_mine": "  Buy Mine (+100 💎/s) | Cost: {cost} 💎",
+        "upg_mine": "  Upgrade Mine (Lvl {lvl} | {prod} 💎/s) | Cost: {cost} 💎",
+        "eq_title": "🎒 Your Tool Gear",
+        "best_btn": "⭐ Use Best Gear",
+        "in_use": " (Equipped)",
+        "eq_msg": "Equipped best gear: {tool}!",
+        "offline_title": "Offline Earnings",
+        "offline_msg": "Your mine was flat out while you were gone!\n\nTime away: {sec} seconds\nEarned: +{earn} 💎",
+        "choose_lang": "Pick your language:"
+    },
+    "en-NZ": {
+        "name": "🇳🇿 English (New Zealand)", "lang_btn": "🌍 Language", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Ranks",
+        "diamonds": "💎 {user}'s Diamonds: {val}",
+        "netherite_stats": "🔥 Ingots: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clicks: {clicks})",
+        "crit": "✨ CHOICE CRIT HIT! (x2) ✨",
+        "hint": "Click the mob to earn diamonds, bro!",
+        "shop": "--- SHOP / TOOLS & MINES ---",
+        "cur_tool": "🛠️ {tool} (Power: {power} | Crit: {crit}%)",
+        "buy_tool": "Buy: {tool} (Power: {power} | Crit: {crit}%) | Cost: {cost} 💎",
+        "max_tool": "Sweet as! Max tool unlocked! ({tool})",
+        "buy_mine": "  Buy Mine (+100 💎/s) | Cost: {cost} 💎",
+        "upg_mine": "  Upgrade Mine (Lvl {lvl} | {prod} 💎/s) | Cost: {cost} 💎",
+        "eq_title": "🎒 Your Tool Inventory",
+        "best_btn": "⭐ Equip Best Tool",
+        "in_use": " (Equipped)",
+        "eq_msg": "Equipped best tool: {tool}!",
+        "offline_title": "Offline Earnings",
+        "offline_msg": "Your mine worked while you were away!\n\nTime away: {sec} seconds\nEarned: +{earn} 💎",
+        "choose_lang": "Choose game language:"
+    },
+    "sco": {
+        "name": "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scots (Szkocki)", "lang_btn": "🌍 Leid", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Pets", "nether_btn": "🔥 Nether", "top_btn": "🏆 Ranks",
+        "diamonds": "💎 {user}'s Diamonds: {val}",
+        "netherite_stats": "🔥 Ingots: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clicks: {clicks})",
+        "crit": "✨ MUCKLE CRIT HIT! (x2) ✨",
+        "hint": "Click the beastie tae win diamonds, pal!",
+        "shop": "--- SHOP / TUILS & MINES ---",
+        "cur_tool": "🛠️ {tool} (Power: {power} | Crit: {crit}%)",
+        "buy_tool": "Buy: {tool} (Power: {power} | Crit: {crit}%) | Cost: {cost} 💎",
+        "max_tool": "Braw! Ye hae the best tuil! ({tool})",
+        "buy_mine": "  Buy Mine (+100 💎/s) | Cost: {cost} 💎",
+        "upg_mine": "  Upgrade Mine (Lvl {lvl} | {prod} 💎/s) | Cost: {cost} 💎",
+        "eq_title": "🎒 Yer Tuil Inventory",
+        "best_btn": "⭐ Uise Best Tuil",
+        "in_use": " (In Uise)",
+        "eq_msg": "Equipped best tuil: {tool}!",
+        "offline_title": "Offline Earnings",
+        "offline_msg": "Yer mine wrocht while ye were awa!\n\nTime awa: {sec} seconds\nEarned: +{earn} 💎",
+        "choose_lang": "Pick yer leid:"
+    },
+    "sv": {
+        "name": "🇸🇪 Svenska (Szwedzki)", "lang_btn": "🌍 Språk", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Husdjur", "nether_btn": "🔥 Nether", "top_btn": "🏆 Topplista",
+        "diamonds": "💎 {user}s Diamanter: {val}",
+        "netherite_stats": "🔥 Gackor: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Klick: {clicks})",
+        "crit": "✨ KRITISK TRÄFF! (x2) ✨",
+        "hint": "Klicka på mobben för att tjäna diamanter!",
+        "shop": "--- BUTIK / VERKTYG & GRUVOR ---",
+        "cur_tool": "🛠️ {tool} (Styrka: {power} | Krit: {crit}%)",
+        "buy_tool": "Köp: {tool} (Styrka: {power} | Krit: {crit}%) | Pris: {cost} 💎",
+        "max_tool": "Du har det bästa verktyget! ({tool})",
+        "buy_mine": "  Köp Gruva (+100 💎/s) | Pris: {cost} 💎",
+        "upg_mine": "  Uppgradera Gruva (Nivå {lvl} | {prod} 💎/s) | Pris: {cost} 💎",
+        "eq_title": "🎒 Din Verktygsutrustning",
+        "best_btn": "⭐ Använd bästa verktyget",
+        "in_use": " (Används nu)",
+        "eq_msg": "Utrustade bästa verktyget: {tool}!",
+        "offline_title": "Offline-intäkter",
+        "offline_msg": "Din gruva arbetade medan du var borta!\n\nTid borta: {sec} sekunder\nIntjänat: +{earn} 💎",
+        "choose_lang": "Välj språk:"
+    },
+    "ja": {
+        "name": "🇯🇵 日本語 (Japoński)", "lang_btn": "🌍 言語", "eq_btn": "🎒 EQ", "pets_btn": "🐾 ペット", "nether_btn": "🔥 ネザー", "top_btn": "🏆 ランキング",
+        "diamonds": "💎 {user}のダイヤモンド: {val}",
+        "netherite_stats": "🔥 ネザライトインゴット: {netherite} | 🌟 ネザースター: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (クリック数: {clicks})",
+        "crit": "✨ クリティカルヒット！ (x2) ✨",
+        "hint": "モブをクリックしてダイヤモンドを獲得しよう！",
+        "shop": "--- ショップ / ツールと鉱山 ---",
+        "cur_tool": "🛠️ {tool} (攻撃力: {power} | 会心率: {crit}%)",
+        "buy_tool": "購入: {tool} (攻撃力: {power} | 会心率: {crit}%) | 価格: {cost} 💎",
+        "max_tool": "最強のツールを所持しています！ ({tool})",
+        "buy_mine": "  鉱山を購入 (+100 💎/秒) | 価格: {cost} 💎",
+        "upg_mine": "  鉱山を強化 (Lv.{lvl} | {prod} 💎/秒) | 価格: {cost} 💎",
+        "eq_title": "🎒 ツールインベントリ",
+        "best_btn": "⭐ 最強のツールを装備",
+        "in_use": " (装備中)",
+        "eq_msg": "最強のツールを装備しました: {tool}！",
+        "offline_title": "オフライン収益",
+        "offline_msg": "不在の間も鉱山が稼働していました！\n\n不在時間: {sec} 秒\n獲得ダイヤ: +{earn} 💎",
+        "choose_lang": "言語を選択してください:"
+    },
+    "zh-CN": {
+        "name": "🇨🇳 中文 (Mandaryński)", "lang_btn": "🌍 语言", "eq_btn": "🎒 EQ", "pets_btn": "🐾 宠物", "nether_btn": "🔥 下界", "top_btn": "🏆 排行榜",
+        "diamonds": "💎 {user} 的钻石: {val}",
+        "netherite_stats": "🔥 下界合金: {netherite} | 🌟 下界之星: {stars}",
+        "hp": "❤️ 生命值: {hp} / {max_hp} (点击次数: {clicks})",
+        "crit": "✨ 暴击！ (x2) ✨",
+        "hint": "点击怪物来赚取钻石！",
+        "shop": "--- 商店 / 工具与矿场 ---",
+        "cur_tool": "🛠️ {tool} (威力: {power} | 暴击率: {crit}%)",
+        "buy_tool": "购买: {tool} (威力: {power} | 暴击率: {crit}%) | 花费: {cost} 💎",
+        "max_tool": "你已拥有最强工具！ ({tool})",
+        "buy_mine": "  购买矿场 (+100 💎/秒) | 花费: {cost} 💎",
+        "upg_mine": "  升级矿场 (等级 {lvl} | {prod} 💎/秒) | 花费: {cost} 💎",
+        "eq_title": "🎒 你的工具装备栏",
+        "best_btn": "⭐ 装备最强工具",
+        "in_use": " (使用中)",
+        "eq_msg": "已装备最强工具: {tool}！",
+        "offline_title": "离线收益",
+        "offline_msg": "你离开时矿场仍在工作！\n\n离线时间: {sec} 秒
+获得钻石: +{earn} 💎",
+        "choose_lang": "选择游戏语言:"
+    },
+    "ru": {
+        "name": "🇷🇺 Русский (Rosyjski)", "lang_btn": "🌍 Язык", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Питомцы", "nether_btn": "🔥 Незер", "top_btn": "🏆 Топы",
+        "diamonds": "💎 Алмазы игрока {user}: {val}",
+        "netherite_stats": "🔥 Незерит: {netherite} | 🌟 Звезды: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Клики: {clicks})",
+        "crit": "✨ КРИТИЧЕСКИЙ УДАР! (x2) ✨",
+        "hint": "Кликай по мобу, чтобы добывать алмазы!",
+        "shop": "--- МАГАЗИН / ИНСТРУМЕНТЫ И ШАХТЫ ---",
+        "cur_tool": "🛠️ {tool} (Сила: {power} | Крит: {crit}%)",
+        "buy_tool": "Купить: {tool} (Сила: {power} | Крит: {crit}%) | Цена: {cost} 💎",
+        "max_tool": "У вас максимальный инструмент! ({tool})",
+        "buy_mine": "  Купить Шахту (+100 💎/с) | Цена: {cost} 💎",
+        "upg_mine": "  Улучшить Шахту (Ур. {lvl} | {prod} 💎/с) | Цена: {cost} 💎",
+        "eq_title": "🎒 Ваш инвентарь инструментов",
+        "best_btn": "⭐ Взять лучший инструмент",
+        "in_use": " (Используется)",
+        "eq_msg": "Выбран лучший инструмент: {tool}!",
+        "offline_title": "Офлайн-доход",
+        "offline_msg": "Ваша шахта работала, пока вас не было!\n\nВремя отсутствия: {sec} сек.\nЗаработано: +{earn} 💎",
+        "choose_lang": "Выберите язык игры:"
+    },
+    "sk": {
+        "name": "🇸🇰 Slovenčina (Słowacki)", "lang_btn": "🌍 Jazyk", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Domáce zvieratá", "nether_btn": "🔥 Nether", "top_btn": "🏆 Rebríček",
+        "diamonds": "💎 Diamanty hráča {user}: {val}",
+        "netherite_stats": "🔥 Netherit: {netherite} | 🌟 Nether Stars: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Kliknutia: {clicks})",
+        "crit": "✨ KRITICKÝ ZÁSAH! (x2) ✨",
+        "hint": "Klikaj na moba a získavaj diamanty!",
+        "shop": "--- OBCHOD / NÁSTROJE A BANE ---",
+        "cur_tool": "🛠️ {tool} (Sila: {power} | Krit: {crit}%)",
+        "buy_tool": "Kúpiť: {tool} (Sila: {power} | Krit: {crit}%) | Cena: {cost} 💎",
+        "max_tool": "Máš maximálny nástroj! ({tool})",
+        "buy_mine": "  Kúpiť Baňu (+100 💎/s) | Cena: {cost} 💎",
+        "upg_mine": "  Vylepšiť Baňu (Úr. {lvl} | {prod} 💎/s) | Cena: {cost} 💎",
+        "eq_title": "🎒 Tvoj inventár nástrojov",
+        "best_btn": "⭐ Použiť najlepší nástroj",
+        "in_use": " (Práve používané)",
+        "eq_msg": "Nasadený najlepší nástroj: {tool}!",
+        "offline_title": "Offline zárobok",
+        "offline_msg": "Tvoja baňa pracovala počas tvojej neprítomnosti!\n\nČas neprítomnosti: {sec} sekúnd\nZárobok: +{earn} 💎",
+        "choose_lang": "Vyber jazyk hry:"
+    },
+    "es-MX": {
+        "name": "🇲🇽 Español (Hiszpański)", "lang_btn": "🌍 Idioma", "eq_btn": "🎒 EQ", "pets_btn": "🐾 Mascotas", "nether_btn": "🔥 Nether", "top_btn": "🏆 Clasificación",
+        "diamonds": "💎 Diamantes de {user}: {val}",
+        "netherite_stats": "🔥 Inframundita: {netherite} | 🌟 Estrellas: {stars}",
+        "hp": "❤️ HP: {hp} / {max_hp} (Clics: {clicks})",
+        "crit": "✨ ¡GOLPE CRÍTICO! (x2) ✨",
+        "hint": "¡Haz clic en el mob para ganar diamantes, güey!",
+        "shop": "--- TIENDA / HERRAMIENTAS Y MINAS ---",
+        "cur_tool": "🛠️ {tool} (Fuerza: {power} | Crít: {crit}%)",
+        "buy_tool": "Comprar: {tool} (Fuerza: {power} | Crít: {crit}%) | Costo: {cost} 💎",
+        "max_tool": "¡Órale! ¡Tienes la herramienta máxima! ({tool})",
+        "buy_mine": "  Comprar Mina (+100 💎/s) | Costo: {cost} 💎",
+        "upg_mine": "  Mejorar Mina (Nvl {lvl} | {prod} 💎/s) | Costo: {cost} 💎",
+        "eq_title": "🎒 Tu Inventario de Herramientas",
+        "best_btn": "⭐ Equipar Mejor Herramienta",
+        "in_use": " (Equipada)",
+        "eq_msg": "¡Equipaste la mejor herramienta: {tool}!",
+        "offline_title": "Ganancias Offline",
+        "offline_msg": "¡Tu mina siguió chambeando mientras no estabas!\n\nTiempo fuera: {sec} segundos\nGanancia: +{earn} 💎",
+        "choose_lang": "Elige el idioma del juego:"
+    }
+};
+
+const TOOL_STATS = [
+    [0.0, 0.0, 0], [1.0, 200.0, 1], [1.2, 400.0, 3], [1.4, 700.0, 5], [1.6, 1100.0, 7],
+    [1.8, 2000.0, 9], [2.2, 4000.0, 12], [2.6, 8000.0, 14], [3.0, 15000.0, 16], [3.5, 30000.0, 18],
+    [4.0, 60000.0, 20], [5.0, 120000.0, 23], [6.0, 250000.0, 25], [7.0, 500000.0, 27], [8.5, 1000000.0, 29],
+    [10.0, 2000000.0, 31], [12.0, 4000000.0, 34], [15.0, 8000000.0, 36], [18.0, 15000000.0, 38],
+    [22.0, 30000000.0, 40], [26.0, null, 42]
+];
+
+const WEAPON_NAMES = [
+    "Brak", "Drewniana motyka", "Drewniana łopata", "Drewniana siekera", "Drewniany kilof", "Drewniany miecz",
+    "Kamienna motyka", "Kamienna łopata", "Kamienna siekera", "Kamienny kilof", "Kamienny miecz",
+    "Złota motyka", "Złota łopata", "Złota siekera", "Złoty kilof", "Złoty miecz",
+    "Diamentowa motyka", "Diamentowa łopata", "Diamentowa siekera", "Diamentowy kilof", "Diamentowy miecz"
+];
+
+const TOOL_ICONS = [
+    "",
+    "https://minecraft.wiki/images/Wooden_Hoe.png", "https://minecraft.wiki/images/Wooden_Shovel.png",
+    "https://minecraft.wiki/images/Wooden_Axe.png", "https://minecraft.wiki/images/Wooden_Pickaxe.png", "https://minecraft.wiki/images/Wooden_Sword.png",
+    "https://minecraft.wiki/images/Stone_Hoe.png", "https://minecraft.wiki/images/Stone_Shovel.png",
+    "https://minecraft.wiki/images/Stone_Axe.png", "https://minecraft.wiki/images/Stone_Pickaxe.png", "https://minecraft.wiki/images/Stone_Sword.png",
+    "https://minecraft.wiki/images/Golden_Hoe.png", "https://minecraft.wiki/images/Golden_Shovel.png",
+    "https://minecraft.wiki/images/Golden_Axe.png", "https://minecraft.wiki/images/Golden_Pickaxe.png", "https://minecraft.wiki/images/Golden_Sword.png",
+    "https://minecraft.wiki/images/Diamond_Hoe.png", "https://minecraft.wiki/images/Diamond_Shovel.png",
+    "https://minecraft.wiki/images/Diamond_Axe.png", "https://minecraft.wiki/images/Diamond_Pickaxe.png", "https://minecraft.wiki/images/Diamond_Sword.png"
+];
+
+const MOB_FILES = [
+    "Chicken.png", "Salmon.png", "Cod.png", "Pig.png", "Sheep.png", "Cow.png", "Cat.png", "Rabbit.png",
+    "Armadillo.png", "Rabbit.png", "Tadpole.png", "Frog.png", "Horse.png", "Camel.png", "Donkey.png", "Mule.png",
+    "Snow_Golem.png", "Sniffer.png", "Squid.png", "Glow_Squid.png", "Panda.png", "Ocelot.png", "Parrot.png", "Turtle.png",
+    "Iron_Golem.png", "Villager.png", "Wandering_Trader.png", "Trader_Llama.png", "Llama.png", "Wolf.png",
+    "Zombie_Villager.png", "Zombie.png", "Skeleton.png", "Creeper.png", "Bat.png", "Spider.png", "Cave_Spider.png",
+    "Zombified_Piglin.png", "Piglin.png", "Piglin_Brute.png", "Magma_Cube.png", "Wither_Skeleton.png", "Strider.png",
+    "Hoglin.png", "Zoglin.png", "Blaze.png", "Enderman.png", "Silverfish.png", "Endermite.png", "Ender_Dragon.png", "Shulker.png"
+];
+
+const MOB_NAMES = [
+    "Kurczak", "Salomon", "Ryba", "Świnka", "Owca", "Krowa", "Kot", "Rabbit", "Pancernik",
+    "Rabbit 2", "Kijanka", "Żaba", "Koń", "Camel", "Osiołek", "Muł", "Snow Golem", "Sniffer",
+    "Squid", "Świecący Squid", "Panda", "Ocelot", "Papuga", "Żółw", "Iron Golem", "Osadnik",
+    "Wandering Trader", "Trader Lama", "Llama", "Piesioł", "Zombie Villager", "Zombie",
+    "Skeleton", "Creeper", "Bat", "Spider", "Cave Spider", "Zombiefikowany Piglin", "Piglin",
+    "Brute Piglin", "Magma Cube", "Wither Skeleton", "Strider", "Hoglin", "Zoglin", "Blaze",
+    "Enderman", "Silverfish", "Endermite", "Ender Dragon", "Shulker"
+];
+
+const THRESHOLDS = [
+    0, 150, 300, 450, 800, 1250, 2000, 2500, 7500, 12500, 25000, 50000,
+    125000, 150000, 175000, 225000, 275000, 350000, 450000, 750000,
+    1000000, 1250000, 1750000, 2500000, 5000000, 7500000, 10000000,
+    12500000, 15000000, 17500000, 20000000, 25000000, 35000000,
+    50000000, 75000000, 100000000, 125000000, 150000000, 175000000,
+    200000000, 225000000, 250000000, 275000000, 300000000, 325000000,
+    375000000, 425000000, 500000000, 525000000, 600000000, 625000000
+];
+
+// Baza wszystkich graczy w pamięci lokalnej (wspólna dla rankingów i admina)
+let db = {
+    users: {}, // username -> profile
+    adminConfig: null, // { username, email, passwordHash }
+    eventEpoch: 1
+};
+
+let currentUser = null;
+let isAdminSession = false;
+let generatedOTP = null;
+let pendingAdminData = null;
+
+let mobIndex = 0;
+let mobMaxHp = 10;
+let mobHp = 10;
+let gameLoopInterval = null;
+
+let topMode = "global";
+let topCat = "clicks";
+
+function loadDB() {
+    const savedDB = localStorage.getItem("shulkclick_db_v2");
+    if (savedDB) {
+        try {
+            const parsed = JSON.parse(savedDB);
+            db = { ...db, ...parsed };
+        } catch (e) {}
+    }
+}
+
+function saveDB() {
+    if (currentUser && db.users[currentUser.username]) {
+        currentUser.last_save_time = Date.now() / 1000;
+        db.users[currentUser.username] = currentUser;
+    }
+    localStorage.setItem("shulkclick_db_v2", JSON.stringify(db));
+}
+
+function createDefaultUser(username, email, isAdmin = false) {
+    return {
+        username: username,
+        email: email,
+        isAdmin: isAdmin,
+        banned: false,
+        language: "pl",
+        diamonds: 0.0,
+        tool_index: 1,
+        unlocked_tools: [1],
+        total_clicks: 0,
+        has_mine: 0,
+        has_bat: false,
+        has_miner: false,
+        has_swordpet: false,
+        has_diamantpet: false,
+        has_richpet: false,
+        has_beacon: false,
+        netherite: 0,
+        nether_stars: 0,
+        last_save_time: Date.now() / 1000,
+        // Statystyki Globalne
+        stats_global: {
+            clicks: 0,
+            play_seconds: 0,
+            max_diamonds: 0,
+            best_tool: 1,
+            mine_earned: 0
+        },
+        // Statystyki Eventowe
+        event_epoch: db.eventEpoch,
+        stats_event: {
+            clicks: 0,
+            play_seconds: 0,
+            max_diamonds: 0,
+            best_tool: 1,
+            mine_earned: 0
+        }
+    };
+}
+
+function ensureEventSync(user) {
+    if (user.event_epoch !== db.eventEpoch) {
+        user.event_epoch = db.eventEpoch;
+        user.stats_event = {
+            clicks: 0,
+            play_seconds: 0,
+            max_diamonds: user.diamonds,
+            best_tool: user.tool_index,
+            mine_earned: 0
+        };
+    }
+}
+
+window.onload = () => {
+    loadDB();
+    const activeSessionUser = sessionStorage.getItem("shulkclick_active_user");
+    const activeSessionAdmin = sessionStorage.getItem("shulkclick_active_admin") === "true";
+
+    if (activeSessionUser && db.users[activeSessionUser]) {
+        const u = db.users[activeSessionUser];
+        if (u.banned) {
+            showBanScreen();
+            return;
+        }
+        if (u.isAdmin && !activeSessionAdmin) {
+            // Wymagaj ponownego 3-stopniowego logowania dla admina po zamknięciu sesji
+            document.getElementById("setup-screen").style.display = "block";
+            switchAuthTab('admin');
+            return;
+        }
+        currentUser = u;
+        isAdminSession = activeSessionAdmin;
+        startGame();
+        return;
+    }
+
+    document.getElementById("setup-screen").style.display = "block";
+};
+
+function switchAuthTab(tab) {
+    document.getElementById("tab-player").classList.toggle("active", tab === "player");
+    document.getElementById("tab-admin").classList.toggle("active", tab === "admin");
+    document.getElementById("auth-player-box").style.display = tab === "player" ? "block" : "none";
+    document.getElementById("auth-admin-box").style.display = tab === "admin" ? "block" : "none";
+}
+
+function registerOrLoginPlayer() {
+    const username = document.getElementById("reg-username").value.trim();
+    const email = document.getElementById("reg-email").value.trim();
+
+    if (username.length < 2 || username.length > 30) {
+        alert("Nick musi mieć od 2 do 30 znaków!");
+        return;
+    }
+
+    if (db.adminConfig && db.adminConfig.username.toLowerCase() === username.toLowerCase()) {
+        alert("Ten nick należy do Administratora! Przełącz na zakładkę Administrator.");
+        switchAuthTab('admin');
+        return;
+    }
+
+    if (db.users[username]) {
+        const existing = db.users[username];
+        if (existing.banned) {
+            showBanScreen();
+            return;
+        }
+        currentUser = existing;
+    } else {
+        if (!email.includes("@") || !email.includes(".")) {
+            alert("Tworzysz nowe konto – podaj poprawny adres e-mail!");
+            return;
+        }
+        currentUser = createDefaultUser(username, email, false);
+        db.users[username] = currentUser;
+    }
+
+    isAdminSession = false;
+    sessionStorage.setItem("shulkclick_active_user", currentUser.username);
+    sessionStorage.setItem("shulkclick_active_admin", "false");
+    saveDB();
+    document.getElementById("setup-screen").style.display = "none";
+    startGame();
+}
+
+function isStrongPassword(pw) {
+    // Min. 8 znaków, wielka litera, mała litera, cyfra, znak specjalny
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\|,.<>\/?]).{8,}$/;
+    return regex.test(pw);
+}
+
+function simpleHash(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+    }
+    return hash.toString(16);
+}
+
+function handleAdminAuth() {
+    const username = document.getElementById("adm-username").value.trim();
+    const email = document.getElementById("adm-email").value.trim();
+    const password = document.getElementById("adm-password").value;
+
+    if (!generatedOTP) {
+        if (username.length < 2 || username.length > 30) {
+            alert("Podaj poprawny nick Administratora!");
+            return;
+        }
+        if (!email.includes("@") || !email.includes(".")) {
+            alert("Podaj poprawny adres e-mail Administratora!");
+            return;
+        }
+        if (!isStrongPassword(password)) {
+            alert("Hasło za słabe! Musi mieć min. 8 znaków, dużą literę, małą literę, cyfrę oraz znak specjalny (np. !@#$).");
+            return;
+        }
+
+        const pwHash = simpleHash(password);
+
+        if (db.adminConfig) {
+            if (db.adminConfig.username !== username || db.adminConfig.email !== email || db.adminConfig.passwordHash !== pwHash) {
+                alert("Błędny nick, e-mail lub hasło Administratora!");
+                return;
+            }
+        } else {
+            // Pierwsza rejestracja konta Admina
+            pendingAdminData = { username, email, passwordHash: pwHash };
+        }
+
+        generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+        document.getElementById("adm-otp-section").style.display = "block";
+        document.getElementById("adm-otp-info").innerHTML = `📧 Wysłano 6-cyfrowy kod weryfikacyjny na adres <b>${email}</b>.<br>(Tryb testowy lokalny – Twój kod to: <b>${generatedOTP}</b>)`;
+        document.getElementById("adm-action-btn").innerText = "Potwierdź kod i zaloguj";
+    } else {
+        const enteredCode = document.getElementById("adm-otp-input").value.trim();
+        if (enteredCode !== generatedOTP) {
+            alert("Nieprawidłowy kod weryfikacyjny z e-maila!");
+            return;
+        }
+
+        if (!db.adminConfig && pendingAdminData) {
+            db.adminConfig = pendingAdminData;
+        }
+
+        if (!db.users[username]) {
+            db.users[username] = createDefaultUser(username, email, true);
+        }
+        db.users[username].isAdmin = true;
+
+        currentUser = db.users[username];
+        isAdminSession = true;
+        generatedOTP = null;
+        pendingAdminData = null;
+
+        sessionStorage.setItem("shulkclick_active_user", currentUser.username);
+        sessionStorage.setItem("shulkclick_active_admin", "true");
+        saveDB();
+
+        document.getElementById("setup-screen").style.display = "none";
+        startGame();
+    }
+}
+
+function logoutUser() {
+    saveDB();
+    if (gameLoopInterval) clearInterval(gameLoopInterval);
+    sessionStorage.removeItem("shulkclick_active_user");
+    sessionStorage.removeItem("shulkclick_active_admin");
+    location.reload();
+}
+
+function showBanScreen() {
+    document.getElementById("setup-screen").style.display = "none";
+    document.getElementById("game-screen").style.display = "none";
+    document.getElementById("ban-screen").style.display = "block";
+}
+
+function t() {
+    return TRANSLATIONS[currentUser.language] || TRANSLATIONS["pl"];
+}
+
+function fmt(str, params) {
+    return str.replace(/\{(\w+)\}/g, (_, k) => params[k] !== undefined ? params[k] : `{${k}}`);
+}
+
+function startGame() {
+    ensureEventSync(currentUser);
+    document.title = `ShulkClick - ${currentUser.username}`;
+    document.getElementById("game-screen").style.display = "block";
+    document.getElementById("admin-panel-btn").style.display = isAdminSession ? "inline-flex" : "none";
+
+    if (currentUser.has_mine > 0) {
+        const now = Date.now() / 1000;
+        let elapsed = Math.floor(now - currentUser.last_save_time);
+        if (elapsed > 5) {
+            let mineProd = currentUser.has_mine * 100;
+            if (currentUser.has_bat) mineProd *= 1.25;
+            if (currentUser.has_miner) mineProd *= 1.15;
+            if (currentUser.has_richpet) mineProd *= 1.20;
+            if (currentUser.has_beacon) mineProd *= 1.20;
+            if (currentUser.has_miner) elapsed = Math.floor(elapsed * 1.05);
+
+            const earn = elapsed * mineProd;
+            currentUser.diamonds += earn;
+            currentUser.stats_global.mine_earned += earn;
+            currentUser.stats_event.mine_earned += earn;
+            updateMaxDiamonds();
+
+            setTimeout(() => {
+                alert(fmt(t().offline_msg, { sec: elapsed, earn: Math.round(earn).toLocaleString() }));
+            }, 300);
+        }
+    }
+
+    updateMobByClicks();
+    updateUI();
+
+    if (gameLoopInterval) clearInterval(gameLoopInterval);
+    gameLoopInterval = setInterval(() => {
+        loadDB();
+        if (db.users[currentUser.username] && db.users[currentUser.username].banned) {
+            clearInterval(gameLoopInterval);
+            showBanScreen();
+            return;
+        }
+        ensureEventSync(currentUser);
+
+        // Licznik czasu gry (+1s)
+        currentUser.stats_global.play_seconds += 1;
+        currentUser.stats_event.play_seconds += 1;
+
+        if (currentUser.has_mine > 0) {
+            let income = currentUser.has_mine * 100;
+            if (currentUser.has_bat) income *= 1.25;
+            if (currentUser.has_miner) income *= 1.15;
+            if (currentUser.has_richpet) income *= 1.20;
+            if (currentUser.has_beacon) income *= 1.20;
+            if (currentUser.has_miner) income *= 1.05;
+
+            currentUser.diamonds += income;
+            currentUser.stats_global.mine_earned += income;
+            currentUser.stats_event.mine_earned += income;
+        }
+
+        if (currentUser.has_diamantpet) {
+            const rollDiam = Math.random() * 100;
+            if (rollDiam < 0.5) {
+                currentUser.diamonds *= 2;
+                document.getElementById("crit-label").innerText = "💎 PET DIAMENCIK: PODWÓJNE DIAMENTY! 💎";
+                setTimeout(() => {
+                    document.getElementById("crit-label").innerText = "";
+                }, 2000);
+            }
+        }
+
+        updateMaxDiamonds();
+        saveDB();
+        updateUI();
+    }, 1000);
+
+    window.addEventListener("beforeunload", saveDB);
+}
+
+function updateMaxDiamonds() {
+    if (currentUser.diamonds > currentUser.stats_global.max_diamonds) {
+        currentUser.stats_global.max_diamonds = currentUser.diamonds;
+    }
+    if (currentUser.diamonds > currentUser.stats_event.max_diamonds) {
+        currentUser.stats_event.max_diamonds = currentUser.diamonds;
+    }
+}
+
+function updateMobByClicks() {
+    for (let i = THRESHOLDS.length - 1; i >= 0; i--) {
+        if (currentUser.total_clicks >= THRESHOLDS[i]) {
+            mobIndex = i;
+            break;
+        }
+    }
+}
+
+function clickMob() {
+    ensureEventSync(currentUser);
+    const [power, , baseCrit] = TOOL_STATS[currentUser.tool_index];
+    
+    let critChance = baseCrit;
+    if (currentUser.has_bat) critChance += 1;
+    if (currentUser.has_swordpet) critChance += 5;
+    if (currentUser.has_richpet) critChance += 20;
+
+    currentUser.total_clicks += 1;
+    currentUser.stats_global.clicks += 1;
+    currentUser.stats_event.clicks += 1;
+    updateMobByClicks();
+
+    const roll = Math.floor(Math.random() * 100) + 1;
+    const isCrit = roll <= critChance;
+    let damage = isCrit ? power * 2 : power;
+    
+    if (currentUser.has_swordpet) damage *= 1.02;
+    if (currentUser.has_richpet) damage *= 1.10;
+
+    document.getElementById("crit-label").innerText = isCrit ? t().crit : "";
+
+    currentUser.diamonds += damage;
+    mobHp -= damage;
+
+    if (mobHp <= 0) {
+        currentUser.diamonds += mobMaxHp * 0.5;
+        mobMaxHp = Math.floor(mobMaxHp * 1.3) + 5;
+        mobHp = mobMaxHp;
+    }
+
+    updateMaxDiamonds();
+    saveDB();
+    updateUI();
+}
+
+function buyTool() {
+    if (currentUser.tool_index < TOOL_STATS.length - 1) {
+        const cost = TOOL_STATS[currentUser.tool_index][1];
+        if (cost !== null && currentUser.diamonds >= cost) {
+            currentUser.diamonds -= cost;
+            currentUser.tool_index += 1;
+
+            if (!currentUser.unlocked_tools.includes(currentUser.tool_index)) {
+                currentUser.unlocked_tools.push(currentUser.tool_index);
+            }
+            if (currentUser.tool_index > currentUser.stats_global.best_tool) {
+                currentUser.stats_global.best_tool = currentUser.tool_index;
+            }
+            if (currentUser.tool_index > currentUser.stats_event.best_tool) {
+                currentUser.stats_event.best_tool = currentUser.tool_index;
+            }
+
+            document.getElementById("crit-label").innerText = "";
+            saveDB();
+            updateUI();
+        }
+    }
+}
+
+function buyOrUpgradeMine() {
+    const cost = currentUser.has_mine === 0 ? 250000 : 300000;
+    if (currentUser.diamonds >= cost) {
+        currentUser.diamonds -= cost;
+        currentUser.has_mine += 1;
+        saveDB();
+        updateUI();
+    }
+}
+
+function buyBat() {
+    if (!currentUser.has_bat && currentUser.diamonds >= 10000) {
+        currentUser.diamonds -= 10000;
+        currentUser.has_bat = true;
+        saveDB();
+        openPetsModal();
+        updateUI();
+    }
+}
+
+function buyMiner() {
+    if (!currentUser.has_miner && currentUser.diamonds >= 50000) {
+        currentUser.diamonds -= 50000;
+        currentUser.has_miner = true;
+        saveDB();
+        openPetsModal();
+        updateUI();
+    }
+}
+
+function buySwordPet() {
+    if (!currentUser.has_swordpet && currentUser.diamonds >= 100000) {
+        currentUser.diamonds -= 100000;
+        currentUser.has_swordpet = true;
+        saveDB();
+        openPetsModal();
+        updateUI();
+    }
+}
+
+function buyDiamantPet() {
+    if (!currentUser.has_diamantpet && currentUser.diamonds >= 450000) {
+        currentUser.diamonds -= 450000;
+        currentUser.has_diamantpet = true;
+        saveDB();
+        openPetsModal();
+        updateUI();
+    }
+}
+
+function buyRichPet() {
+    if (!currentUser.has_richpet && currentUser.netherite >= 5 && currentUser.nether_stars >= 10) {
+        currentUser.netherite -= 5;
+        currentUser.nether_stars -= 10;
+        currentUser.has_richpet = true;
+        saveDB();
+        openPetsModal();
+        updateUI();
+    }
+}
+
+function buyBeacon() {
+    if (!currentUser.has_beacon && currentUser.netherite >= 2 && currentUser.nether_stars >= 4) {
+        currentUser.netherite -= 2;
+        currentUser.nether_stars -= 4;
+        currentUser.has_beacon = true;
+        saveDB();
+        openNetherModal();
+        updateUI();
+    }
+}
+
+function attemptReset() {
+    if (mobIndex >= 50 && currentUser.total_clicks >= 2500000) {
+        if (confirm("Czy na pewno chcesz wykonać restart gry? Zresetujesz postęp diamentów i narzędzi, ale otrzymasz walutę do Sklepu Netheru!")) {
+            currentUser.netherite += 1;
+            currentUser.nether_stars += 2;
+            currentUser.diamonds = 0.0;
+            currentUser.tool_index = 1;
+            currentUser.unlocked_tools = [1];
+            currentUser.total_clicks = 0;
+            currentUser.has_mine = 0;
+            mobMaxHp = 10;
+            mobHp = 10;
+            mobIndex = 0;
+            saveDB();
+            closeModals();
+            alert("Po restarcie otrzymano: 1 sztabkę netherytu oraz 2 nether stary!");
+            updateUI();
+        }
+    } else {
+        alert("Musisz dotrzeć do ostatniego moba (Shulker) i wykonać co najmniej 2 500 000 kliknięć, aby móc zrobić restart!");
+    }
+}
+
+function updateUI() {
+    const lang = t();
+    document.getElementById("lang-btn").innerText = lang.lang_btn;
+    document.getElementById("eq-btn").innerText = lang.eq_btn;
+    document.getElementById("pets-btn").innerText = lang.pets_btn;
+    document.getElementById("nether-btn").innerText = lang.nether_btn;
+    document.getElementById("top-btn").innerText = lang.top_btn;
+    document.getElementById("hint-label").innerText = lang.hint;
+    document.getElementById("shop-title").innerText = lang.shop;
+
+    document.getElementById("diamonds-label").innerText = fmt(lang.diamonds, {
+        user: currentUser.username,
+        val: currentUser.diamonds.toFixed(1)
+    });
+
+    document.getElementById("netherite-stats-label").innerText = fmt(lang.netherite_stats, {
+        netherite: currentUser.netherite,
+        stars: currentUser.nether_stars
+    });
+
+    document.getElementById("mob-name-label").innerText = MOB_NAMES[mobIndex];
+    document.getElementById("mob-hp-label").innerText = fmt(lang.hp, {
+        hp: Math.max(0, Number(mobHp.toFixed(1))),
+        max_hp: mobMaxHp,
+        clicks: currentUser.total_clicks
+    });
+
+    const imgEl = document.getElementById("mob-img");
+    const targetSrc = `https://minecraft.wiki/images/${MOB_FILES[mobIndex]}`;
+    if (!imgEl.src.includes(MOB_FILES[mobIndex])) {
+        imgEl.style.display = "block";
+        imgEl.src = targetSrc;
+    }
+
+    const [curPower, nextCost, baseCrit] = TOOL_STATS[currentUser.tool_index];
+    let curCrit = baseCrit;
+    if (currentUser.has_bat) curCrit += 1;
+    if (currentUser.has_swordpet) curCrit += 5;
+    if (currentUser.has_richpet) curCrit += 20;
+
+    const curWeaponName = WEAPON_NAMES[currentUser.tool_index];
+    document.getElementById("cur-tool-label").innerText = fmt(lang.cur_tool, {
+        tool: curWeaponName,
+        power: curPower.toFixed(1),
+        crit: curCrit
+    });
+
+    const buyToolBtn = document.getElementById("buy-tool-btn");
+    if (nextCost !== null && currentUser.tool_index + 1 < TOOL_STATS.length) {
+        const nextWeaponName = WEAPON_NAMES[currentUser.tool_index + 1];
+        const [nextPower, , nextBaseCrit] = TOOL_STATS[currentUser.tool_index + 1];
+        let nextCrit = nextBaseCrit;
+        if (currentUser.has_bat) nextCrit += 1;
+        if (currentUser.has_swordpet) nextCrit += 5;
+        if (currentUser.has_richpet) nextCrit += 20;
+
+        buyToolBtn.innerText = fmt(lang.buy_tool, {
+            tool: nextWeaponName,
+            power: nextPower.toFixed(1),
+            crit: nextCrit,
+            cost: Math.round(nextCost).toLocaleString()
+        });
+        buyToolBtn.classList.remove("btn-max");
+        buyToolBtn.disabled = currentUser.diamonds < nextCost;
+    } else {
+        buyToolBtn.innerText = fmt(lang.max_tool, { tool: curWeaponName });
+        buyToolBtn.classList.add("btn-max");
+        buyToolBtn.disabled = true;
+    }
+
+    const buyMineBtn = document.getElementById("buy-mine-btn");
+    let mineCost, mineText;
+    if (currentUser.has_mine === 0) {
+        mineCost = 250000;
+        mineText = fmt(lang.buy_mine, { cost: mineCost.toLocaleString() });
+    } else {
+        mineCost = 300000;
+        let totalProd = currentUser.has_mine * 100;
+        if (currentUser.has_bat) totalProd *= 1.25;
+        if (currentUser.has_miner) totalProd *= 1.15;
+        if (currentUser.has_richpet) totalProd *= 1.20;
+        if (currentUser.has_beacon) totalProd *= 1.20;
+
+        mineText = fmt(lang.upg_mine, {
+            lvl: currentUser.has_mine,
+            prod: Math.round(totalProd).toLocaleString(),
+            cost: mineCost.toLocaleString()
+        });
+    }
+
+    buyMineBtn.innerHTML = `<img class="mine-icon" src="https://minecraft.wiki/images/Diamond_Ore.png" onerror="this.outerHTML='⛏️'"> ${mineText}`;
+    buyMineBtn.disabled = currentUser.diamonds < mineCost;
+}
+
+// --- MODALE ---
+function openLangModal() {
+    document.getElementById("choose-lang-title").innerText = t().choose_lang;
+    const list = document.getElementById("lang-list");
+    list.innerHTML = "";
+    for (const [code, data] of Object.entries(TRANSLATIONS)) {
+        const btn = document.createElement("button");
+        btn.className = "modal-item" + (code === currentUser.language ? " active" : "");
+        btn.innerText = data.name + (code === currentUser.language ? " ✔" : "");
+        btn.onclick = () => {
+            currentUser.language = code;
+            document.getElementById("crit-label").innerText = "";
+            saveDB();
+            updateUI();
+            closeModals();
+        };
+        list.appendChild(btn);
+    }
+    document.getElementById("lang-modal").style.display = "flex";
+}
+
+function openEqModal() {
+    const lang = t();
+    document.getElementById("eq-title").innerText = lang.eq_title;
+    document.getElementById("equip-best-btn").innerText = lang.best_btn;
+    const list = document.getElementById("eq-list");
+    list.innerHTML = "";
+    const sortedTools = [...currentUser.unlocked_tools].sort((a, b) => a - b);
+    sortedTools.forEach(idx => {
+        if (idx === 0) return;
+        const [power, , baseCrit] = TOOL_STATS[idx];
+        let crit = baseCrit;
+        if (currentUser.has_bat) crit += 1;
+        if (currentUser.has_swordpet) crit += 5;
+        if (currentUser.has_richpet) crit += 20;
+
+        const isCurrent = idx === currentUser.tool_index;
+        const btn = document.createElement("button");
+        btn.className = "modal-item" + (isCurrent ? " active" : "");
+        btn.innerHTML = `<img src="${TOOL_ICONS[idx]}" onerror="this.style.display='none'"><span>${WEAPON_NAMES[idx]} [${power} | ${crit}%]${isCurrent ? lang.in_use : ""}</span>`;
+        btn.onclick = () => {
+            currentUser.tool_index = idx;
+            saveDB();
+            updateUI();
+            closeModals();
+        };
+        list.appendChild(btn);
+    });
+    document.getElementById("eq-modal").style.display = "flex";
+}
+
+function openPetsModal() {
+    const list = document.getElementById("pets-list");
+    list.innerHTML = "";
+
+    const petsData = [
+        { name: "🦇 Nietoperzek", owned: currentUser.has_bat, costText: "10,000 💎", canBuy: currentUser.diamonds >= 10000, fn: buyBat },
+        { name: "⛏️ Pet Górnik", owned: currentUser.has_miner, costText: "50,000 💎", canBuy: currentUser.diamonds >= 50000, fn: buyMiner },
+        { name: "⚔️ Pet Mieczyk", owned: currentUser.has_swordpet, costText: "100,000 💎", canBuy: currentUser.diamonds >= 100000, fn: buySwordPet },
+        { name: "💎 Pet Diamencik", owned: currentUser.has_diamantpet, costText: "450,000 💎", canBuy: currentUser.diamonds >= 450000, fn: buyDiamantPet }
+    ];
+
+    petsData.forEach(p => {
+        const btn = document.createElement("button");
+        btn.className = "modal-item" + (p.owned ? " active" : "");
+        btn.innerHTML = `<span>${p.name} ${p.owned ? "(Kupiony ✔)" : "| " + p.costText}</span>`;
+        if (!p.owned) {
+            btn.onclick = p.fn;
+            btn.disabled = !p.canBuy;
+        }
+        list.appendChild(btn);
+    });
+
+    const info = document.createElement("p");
+    info.style.fontSize = "11px";
+    info.style.color = "#FFD700";
+    info.style.marginTop = "10px";
+    info.innerText = "Nietoperz: +25% kopalnia, +1% kryt\nGórnik: +15% kopalnia, +5% szybkość\nMieczyk: +5% kryt, +2% diamenty z klikania\nDiamencik: 0.5% szansy co sekundę na x2 diamentów";
+    list.appendChild(info);
+
+    const resetContainer = document.getElementById("reset-container");
+    resetContainer.innerHTML = "";
+    if (mobIndex >= 50 && currentUser.total_clicks >= 2500000) {
+        const resetBtn = document.createElement("button");
+        resetBtn.className = "btn";
+        resetBtn.style.backgroundColor = "#b5179e";
+        resetBtn.style.width = "100%";
+        resetBtn.style.padding = "10px";
+        resetBtn.innerText = "🔄 RESTART (Prestiż)";
+        resetBtn.onclick = attemptReset;
+        resetContainer.appendChild(resetBtn);
+    } else {
+        const infoReset = document.createElement("p");
+        infoReset.style.fontSize = "11px";
+        infoReset.style.color = "#aaa";
+        infoReset.innerText = "Przycisk restartu odblokuje się po dotarciu do Shulkera i 2,5M kliknięć.";
+        resetContainer.appendChild(infoReset);
+    }
+    document.getElementById("pets-modal").style.display = "flex";
+}
+
+function openNetherModal() {
+    const list = document.getElementById("nether-list");
+    list.innerHTML = "";
+
+    const richBtn = document.createElement("button");
+    richBtn.className = "modal-item" + (currentUser.has_richpet ? " active" : "");
+    richBtn.innerHTML = `<span>👑 Pet Bogacz ${currentUser.has_richpet ? "(Kupiony ✔)" : "| 5 Sztabek & 10 Stars"}</span>`;
+    if (!currentUser.has_richpet) {
+        richBtn.onclick = buyRichPet;
+        richBtn.disabled = currentUser.netherite < 5 || currentUser.nether_stars < 10;
+    }
+    list.appendChild(richBtn);
+
+    const beaconBtn = document.createElement("button");
+    beaconBtn.className = "modal-item" + (currentUser.has_beacon ? " active" : "");
+    beaconBtn.innerHTML = `<span>🏮 Beacon ${currentUser.has_beacon ? "(Kupiony ✔)" : "| 2 Sztabki & 4 Stars"}</span>`;
+    if (!currentUser.has_beacon) {
+        beaconBtn.onclick = buyBeacon;
+        beaconBtn.disabled = currentUser.netherite < 2 || currentUser.nether_stars < 4;
+    }
+    list.appendChild(beaconBtn);
+
+    const info = document.createElement("p");
+    info.style.fontSize = "11px";
+    info.style.color = "#FFD700";
+    info.style.marginTop = "10px";
+    info.innerText = "Pet Bogacz: +20% kopalnia, +10% kliknięcia, +20% kryt\nBeacon: +20% więcej zarobków z kopalni";
+    list.appendChild(info);
+
+    document.getElementById("nether-modal").style.display = "flex";
+}
+
+// --- TOPKI ---
+function openTopModal() {
+    renderTopTable();
+    document.getElementById("top-modal").style.display = "flex";
+}
+
+function setTopMode(mode) {
+    topMode = mode;
+    document.getElementById("top-mode-global").classList.toggle("active", mode === "global");
+    document.getElementById("top-mode-event").classList.toggle("active", mode === "event");
+    renderTopTable();
+}
+
+function setTopCat(cat) {
+    topCat = cat;
+    ["clicks", "time", "diamonds", "tool", "mine"].forEach(c => {
+        document.getElementById(`top-cat-${c}`).classList.toggle("active", c === cat);
+    });
+    renderTopTable();
+}
+
+function formatPlayTime(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return `${h}h ${m}m ${s}s`;
+}
+
+function renderTopTable() {
+    loadDB();
+    const container = document.getElementById("top-table-container");
+    const activePlayers = Object.values(db.users).filter(u => !u.banned);
+
+    activePlayers.forEach(u => ensureEventSync(u));
+
+    activePlayers.sort((a, b) => {
+        const sa = topMode === "global" ? a.stats_global : a.stats_event;
+        const sb = topMode === "global" ? b.stats_global : b.stats_event;
+
+        if (topCat === "clicks") return sb.clicks - sa.clicks;
+        if (topCat === "time") return sb.play_seconds - sa.play_seconds;
+        if (topCat === "diamonds") return sb.max_diamonds - sa.max_diamonds;
+        if (topCat === "tool") {
+            if (sb.best_tool !== sa.best_tool) return sb.best_tool - sa.best_tool;
+            return b.netherite - a.netherite;
+        }
+        if (topCat === "mine") return sb.mine_earned - sa.mine_earned;
+        return 0;
+    });
+
+    let html = `<table class="rank-table"><thead><tr><th>#</th><th>Gracz</th><th>Wynik</th></tr></thead><tbody>`;
+    activePlayers.slice(0, 15).forEach((u, idx) => {
+        const s = topMode === "global" ? u.stats_global : u.stats_event;
+        let valText = "";
+        if (topCat === "clicks") valText = `${s.clicks.toLocaleString()} kliknięć`;
+        if (topCat === "time") valText = formatPlayTime(s.play_seconds);
+        if (topCat === "diamonds") valText = `${Math.round(s.max_diamonds).toLocaleString()} 💎`;
+        if (topCat === "tool") valText = `${WEAPON_NAMES[s.best_tool]} (Prestiż: ${u.netherite})`;
+        if (topCat === "mine") valText = `${Math.round(s.mine_earned).toLocaleString()} 💎`;
+
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}.`;
+        const badge = u.isAdmin ? " <span style='color:#ff5252; font-size:11px;'>[ADMIN]</span>" : "";
+        html += `<tr><td>${medal}</td><td><b>${u.username}</b>${badge}</td><td style="color:#55FFFF;">${valText}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+}
+
+// --- PANEL ADMINISTRATORA ---
+function openAdminModal() {
+    if (!isAdminSession) return;
+    document.getElementById("admin-modal").style.display = "flex";
+}
+
+function adminResetEventTop() {
+    if (!isAdminSession) return;
+    if (confirm("Czy na pewno chcesz wyzerować wszystkie Topki Eventowe dla wszystkich graczy?")) {
+        loadDB();
+        db.eventEpoch += 1;
+        Object.values(db.users).forEach(u => ensureEventSync(u));
+        saveDB();
+        alert("Topki eventowe zostały zresetowane! Rozpoczął się nowy sezon eventowy.");
+    }
+}
+
+function adminGiveResource() {
+    if (!isAdminSession) return;
+    const targetName = document.getElementById("adm-gift-user").value.trim();
+    const type = document.getElementById("adm-gift-type").value;
+    const amount = Number(document.getElementById("adm-gift-amount").value);
+
+    loadDB();
+    const target = db.users[targetName];
+    if (!target) {
+        alert("Nie znaleziono gracza o podanym nicku!");
+        return;
+    }
+    if (isNaN(amount) || amount <= 0) {
+        alert("Podaj poprawną dodatnią ilość!");
+        return;
+    }
+
+    if (type === "diamonds") {
+        target.diamonds += amount;
+        if (target.diamonds > target.stats_global.max_diamonds) target.stats_global.max_diamonds = target.diamonds;
+        if (target.diamonds > target.stats_event.max_diamonds) target.stats_event.max_diamonds = target.diamonds;
+    } else if (type === "netherite") {
+        target.netherite += Math.floor(amount);
+    } else if (type === "stars") {
+        target.nether_stars += Math.floor(amount);
+    } else if (type === "mine") {
+        target.has_mine += Math.floor(amount);
+    }
+
+    if (currentUser.username === target.username) {
+        currentUser = target;
+        updateUI();
+    }
+    saveDB();
+    alert(`Dodano ${amount} (${type}) dla gracza ${target.username}!`);
+}
+
+function adminBanPlayer() {
+    if (!isAdminSession) return;
+    const targetName = document.getElementById("adm-ban-user").value.trim();
+    loadDB();
+    const target = db.users[targetName];
+    if (!target) {
+        alert("Nie znaleziono gracza o podanym nicku!");
+        return;
+    }
+    if (target.isAdmin) {
+        alert("Nie możesz zbanować konta Administratora!");
+        return;
+    }
+    if (confirm(`Czy na pewno chcesz PERMANENTNIE zbanować gracza ${target.username} za skrypty?`)) {
+        target.banned = true;
+        saveDB();
+        alert(`Gracz ${target.username} został zbanowany na zawsze i usunięty z rankingów!`);
+    }
+}
+
+function equipBestTool() {
+    if (currentUser.unlocked_tools.length > 0) {
+        const bestIdx = Math.max(...currentUser.unlocked_tools);
+        currentUser.tool_index = bestIdx;
+        saveDB();
+        updateUI();
+        closeModals();
+        alert(fmt(t().eq_msg, { tool: WEAPON_NAMES[bestIdx] }));
+    }
+}
+
+function closeModals() {
+    document.getElementById("lang-modal").style.display = "none";
+    document.getElementById("eq-modal").style.display = "none";
+    document.getElementById("pets-modal").style.display = "none";
+    document.getElementById("nether-modal").style.display = "none";
+    document.getElementById("top-modal").style.display = "none";
+    document.getElementById("admin-modal").style.display = "none";
+}
+</script>
+</body>
+</html>
